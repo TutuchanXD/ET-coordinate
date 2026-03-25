@@ -178,10 +178,13 @@ class Transformer:
         self,
         detector_id: str,
         target_vector: np.ndarray,
+        *,
+        local_bounds: tuple[float, float] = (0.0, 1.0),
     ) -> InverseCandidate:
         detector = self.registry.get_detector(detector_id)
         if detector.sky_patch is None:
             raise ValueError(f"{detector_id} does not have a sky patch attached.")
+        lower_bound, upper_bound = local_bounds
 
         def loss(local_uv: np.ndarray) -> float:
             vector = detector.sky_patch.vector_at(float(local_uv[0]), float(local_uv[1]))
@@ -194,10 +197,10 @@ class Transformer:
                 loss,
                 x0=np.array(guess, dtype=float),
                 method="L-BFGS-B",
-                bounds=((0.0, 1.0), (0.0, 1.0)),
+                bounds=((lower_bound, upper_bound), (lower_bound, upper_bound)),
                 options={"maxiter": self.registry.config.sky_inverse_optimizer_maxiter},
             )
-            candidate_uv = np.clip(result.x.astype(float), 0.0, 1.0)
+            candidate_uv = np.clip(result.x.astype(float), lower_bound, upper_bound)
             candidate_loss = loss(candidate_uv)
             if best_loss is None or candidate_loss < best_loss:
                 best_loss = candidate_loss

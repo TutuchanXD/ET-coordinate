@@ -129,16 +129,18 @@ def bilinear_inverse(
     *,
     max_iter: int = 25,
     tol: float = 1e-12,
+    clip_bounds: tuple[float, float] = (-0.25, 1.25),
 ) -> tuple[float, float]:
     point = np.asarray(point, dtype=float)
     p00, p10, p11, p01 = np.asarray(corners, dtype=float)
     b = p10 - p00
     c = p01 - p00
     d = p11 - p10 - p01 + p00
+    clip_min, clip_max = clip_bounds
 
     matrix = np.column_stack([b, c])
     uv, *_ = np.linalg.lstsq(matrix, point - p00, rcond=None)
-    uv = np.clip(uv.astype(float), 0.0, 1.0)
+    uv = np.clip(uv.astype(float), clip_min, clip_max)
 
     for _ in range(max_iter):
         u, v = float(uv[0]), float(uv[1])
@@ -152,7 +154,7 @@ def bilinear_inverse(
         except np.linalg.LinAlgError:
             delta, *_ = np.linalg.lstsq(jacobian, residual, rcond=None)
 
-        uv = np.clip(uv - delta, -0.25, 1.25)
+        uv = np.clip(uv - delta, clip_min, clip_max)
         if np.linalg.norm(delta, ord=np.inf) <= tol:
             break
 

@@ -8,6 +8,7 @@ It provides:
 - per-detector `pixel <-> focal <-> field` conversion
 - `focal -> sky` via boundary curves plus a Coons patch
 - `sky -> focal` via candidate screening and bounded numerical optimization
+- an interactive coordinate explorer that links sky, field, focal, and local detector views
 - validation and regression tests against the three CSV inputs
 
 ## Layout
@@ -16,6 +17,8 @@ It provides:
 - `src/et_coord/`: package implementation
 - `tests/`: regression and round-trip tests
 - `examples/plot_footprints.py`: simple focal/sky footprint visualization
+- `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
+- `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
 
 ## Usage
 
@@ -37,10 +40,83 @@ All public transform calls return a `TransformResult` dataclass with the full
 available coordinate chain, including `u`, `v`, pixel, focal, field, and sky
 values when they are known.
 
+## Interactive Explorer
+
+```python
+from pathlib import Path
+
+from et_coord import start_coordinate_explorer_server
+
+root = Path("/home/cxgao/ET/et_focalplane")
+server, url = start_coordinate_explorer_server(root / "data")
+print(url)
+server.serve_forever()
+```
+
+The dynamic explorer is the recommended frontend. It serves Plotly locally,
+ships only detector outlines to the browser, and resolves clicked points on the
+Python backend in real time. This keeps the page small and enables exact
+`sky/field/focal/local` coordinate lookup from arbitrary click positions.
+
+It links four coordinate-space panels together:
+
+- sky coordinates (`l`, `b`, with `RA`, `Dec` shown in the sidebar)
+- field coordinates
+- focal plane coordinates
+- the selected detector's local pixel coordinates
+
+The current explorer also supports:
+
+- corner and detector-center snapping with visible highlight markers
+- cross-panel point markers: selecting one point draws the corresponding
+  position in sky, field, focal, and the active local panel together
+- persistent multi-point history so earlier clicks remain visible for comparison
+- editable `sky`, `field`, and `pixel` inputs in the sidebar
+- linked zoom: zooming one global panel propagates the corresponding region to
+  the other global panels
+- high-contrast ring markers with a center dot so the precise selected location
+  stays visible on light backgrounds
+- linked local-panel switching: if a resolved point falls outside any detector
+  footprint but is still within the global explorer field radius, the local
+  panel follows the nearest detector and shows the point in that detector's
+  pixel frame
+
+### Explorer Semantics
+
+- `field`, `focal`, and `local` interactions are accepted as long as the
+  resolved point remains within a global explorer field radius of 17 deg.
+- Points outside a detector footprint are marked in the sidebar as
+  `outside footprint`, and the local panel automatically switches to the
+  nearest detector.
+- The fourth panel always shows the current detector-local pixel frame. When a
+  point is outside all footprints, that panel follows the nearest detector and
+  still draws the point there for context.
+- Direct `sky` clicks or manual `sky` input outside detector sky patches use a
+  constrained nearest-detector extrapolation and are explicitly marked as
+  `approximate`.
+- The approximate `sky` mode is intended for interactive exploration only; it
+  should not be treated as a final calibrated inverse solution between
+  detectors.
+
+If you still want a fully self-contained file, the older static HTML exporter is
+still available:
+
+```python
+from pathlib import Path
+
+from et_coord import write_visualization_page
+
+root = Path("/home/cxgao/ET/et_focalplane")
+output = write_visualization_page(root / "data", root / "et_coordinate_explorer.html")
+```
+
 ## Notes
 
 - Internal sky vectors are stored in an equatorial J2000 basis.
 - The current main-edge mapping, guide `cmos_id` mapping, and guide boundary
   ordering remain configuration-driven conventions.
+- The dynamic explorer serves Plotly locally and keeps browser payloads small by
+  sending outlines plus backend-resolved selections instead of dense point
+  clouds.
 - This is a V0 approximation package. Boundary interpolation can be replaced by
   denser LUTs or a later optical model without breaking the package structure.
