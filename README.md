@@ -8,6 +8,8 @@ It provides:
 - per-detector `pixel <-> focal <-> field` conversion
 - `focal -> sky` via boundary curves plus a Coons patch
 - `sky -> focal` via candidate screening and bounded numerical optimization
+- sky point / sky region classification against detector footprints
+- Gaia DR3 catalog queries by detector footprint or arbitrary sky region
 - an interactive coordinate explorer that links sky, field, focal, and local detector views
 - validation and regression tests against the three CSV inputs
 
@@ -19,6 +21,7 @@ It provides:
 - `examples/plot_footprints.py`: simple focal/sky footprint visualization
 - `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
 - `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
+- `gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
 
 ## Usage
 
@@ -71,6 +74,70 @@ area.
 All public transform calls return a `TransformResult` dataclass with the full
 available coordinate chain, including `u`, `v`, pixel, focal, field, and sky
 values when they are known.
+
+## Sky Regions And Gaia Queries
+
+The package can classify sky points / sky regions against detector footprints,
+and can query a Gaia DR3 catalog stored as `healpix_n05_nested_*.csv` files.
+The Gaia queries default to J2000-style positions by linearly propagating the
+catalog `ra/dec` from each source `ref_epoch` to `target_epoch=2000.0` using
+`pmra/pmdec`.
+
+```python
+from et_coord import (
+    GaiaCatalog,
+    GaiaSourceFilter,
+    SkyCircleRegion,
+    SkyPolygonRegion,
+    classify_sky_point,
+    classify_sky_region,
+    query_detector_sources,
+    query_region_sources,
+)
+
+catalog = GaiaCatalog("/home/cxgao/gaia_dr3_19mag")
+
+point = classify_sky_point(registry, 270.0, 58.0, frame="equatorial")
+region = SkyCircleRegion(lon_deg=270.0, lat_deg=58.0, radius_deg=0.6, frame="equatorial")
+match = classify_sky_region(registry, region)
+
+guide_stars = query_detector_sources(
+    registry,
+    catalog,
+    "guide_top",
+    filters=GaiaSourceFilter(g_mean_mag_max=12.0),
+    include_coords=("pixel", "focal", "field"),
+)
+
+region_stars = query_region_sources(
+    registry,
+    catalog,
+    SkyPolygonRegion(
+        vertices_deg=((269.5, 57.5), (270.5, 57.5), (270.5, 58.5), (269.5, 58.5)),
+        frame="equatorial",
+    ),
+    filters=GaiaSourceFilter(g_mean_mag_max=14.0),
+    include_coords=("pixel",),
+    target_epoch=2000.0,
+)
+```
+
+Useful public query types:
+
+- `SkyCircleRegion`: sky circle in `equatorial` or `galactic`
+- `SkyPolygonRegion`: sky polygon in `equatorial` or `galactic`
+- `classify_sky_point(...)`: tells you whether a point falls inside any detector
+- `classify_sky_region(...)`: tells you whether a region is contained, intersects, or is outside
+- `query_detector_sources(...)`: returns all catalog stars inside one detector
+- `query_region_sources(...)`: returns all catalog stars inside the overlap of a sky region and detector footprints
+
+`query_detector_sources` and `query_region_sources` always return sky columns
+(`ra_deg`, `dec_deg`, `l_deg`, `b_deg`) plus the requested detector-space
+columns:
+
+- `pixel`: `u`, `v`, `xpix`, `ypix`, `inside_detector`
+- `focal`: `focal_x_mm`, `focal_y_mm`
+- `field`: `field_x_deg`, `field_y_deg`
 
 ## Interactive Explorer
 

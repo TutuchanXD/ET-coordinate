@@ -1,3 +1,10 @@
+from .catalog import (
+    DEFAULT_GAIA_TARGET_EPOCH,
+    GaiaCatalog,
+    GaiaSourceFilter,
+    query_detector_sources,
+    query_region_sources,
+)
 from .config import ETCoordConfig
 from .models import DetectorSpec, InverseCandidate, PrincipalPointResult, Registry, TransformResult
 from .principal_point import (
@@ -6,6 +13,15 @@ from .principal_point import (
     detector_principal_point,
 )
 from .registry import load_registry
+from .sky_region import (
+    DetectorRegionMatch,
+    SkyCircleRegion,
+    SkyPointMatchResult,
+    SkyPolygonRegion,
+    SkyRegionMatchResult,
+    classify_sky_point,
+    classify_sky_region,
+)
 from .transform import (
     Transformer,
     field_to_focal,
@@ -26,14 +42,26 @@ from .webapp import (
 __all__ = [
     "DetectorSpec",
     "CoordinateExplorerApp",
+    "DEFAULT_GAIA_TARGET_EPOCH",
     "ETCoordConfig",
+    "DetectorRegionMatch",
+    "GaiaCatalog",
+    "GaiaSourceFilter",
     "InverseCandidate",
     "PRINCIPAL_POINT_FOCAL_MM",
     "PrincipalPointResult",
     "Registry",
+    "SkyCircleRegion",
+    "SkyPointMatchResult",
+    "SkyPolygonRegion",
+    "SkyRegionMatchResult",
     "TransformResult",
     "all_detector_principal_points",
+    "classify_sky_point",
+    "classify_sky_region",
     "detector_principal_point",
+    "query_detector_sources",
+    "query_region_sources",
     "Transformer",
     "field_to_focal",
     "focal_to_field",

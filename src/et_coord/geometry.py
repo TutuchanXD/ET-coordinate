@@ -57,6 +57,17 @@ def vector_to_lonlat(vector: FloatArray) -> tuple[float, float]:
     return lon, lat
 
 
+def vectors_to_lonlat(vectors: FloatArray) -> tuple[FloatArray, FloatArray]:
+    array = normalize_vectors(np.asarray(vectors, dtype=float))
+    if array.ndim == 1:
+        lon, lat = vector_to_lonlat(array)
+        return np.array([lon], dtype=float), np.array([lat], dtype=float)
+
+    lon = np.degrees(np.arctan2(array[:, 1], array[:, 0])) % 360.0
+    lat = np.degrees(np.arcsin(np.clip(array[:, 2], -1.0, 1.0)))
+    return lon.astype(float), lat.astype(float)
+
+
 def rotate_vectors(matrix: FloatArray, vectors: FloatArray) -> FloatArray:
     array = np.asarray(vectors, dtype=float)
     if array.ndim == 1:
@@ -196,6 +207,26 @@ def project_vectors_to_tangent(
     return projected[0] if squeeze else projected
 
 
+def tangent_xy_to_vector(
+    xy: FloatArray,
+    center_vector: FloatArray,
+    basis_x: FloatArray,
+    basis_y: FloatArray,
+) -> FloatArray:
+    array = np.asarray(xy, dtype=float)
+    squeeze = array.ndim == 1
+    if squeeze:
+        array = array[np.newaxis, :]
+
+    vectors = (
+        center_vector[np.newaxis, :]
+        + array[:, [0]] * basis_x[np.newaxis, :]
+        + array[:, [1]] * basis_y[np.newaxis, :]
+    )
+    normalized = normalize_vectors(vectors)
+    return normalized[0] if squeeze else normalized
+
+
 def polygon_contains_point(point_xy: Iterable[float], polygon_xy: FloatArray) -> bool:
     x, y = point_xy
     polygon = np.asarray(polygon_xy, dtype=float)
@@ -209,6 +240,37 @@ def polygon_contains_point(point_xy: Iterable[float], polygon_xy: FloatArray) ->
         if intersects:
             inside = not inside
     return inside
+
+
+def polygon_contains_points(points_xy: FloatArray, polygon_xy: FloatArray) -> NDArray[np.bool_]:
+    points = np.asarray(points_xy, dtype=float)
+    polygon = np.asarray(polygon_xy, dtype=float)
+    if points.ndim == 1:
+        points = points[np.newaxis, :]
+
+    x = points[:, 0]
+    y = points[:, 1]
+    x1 = polygon[:, 0]
+    y1 = polygon[:, 1]
+    x2 = np.roll(x1, -1)
+    y2 = np.roll(y1, -1)
+
+    intersects = ((y1 > y[:, None]) != (y2 > y[:, None])) & (
+        x[:, None] < (x2 - x1) * (y[:, None] - y1) / ((y2 - y1) + 1e-15) + x1
+    )
+    return np.count_nonzero(intersects, axis=1) % 2 == 1
+
+
+def bilinear_forward_many(corners: FloatArray, u: FloatArray, v: FloatArray) -> FloatArray:
+    uv_u = np.asarray(u, dtype=float)
+    uv_v = np.asarray(v, dtype=float)
+    p00, p10, p11, p01 = np.asarray(corners, dtype=float)
+    return (
+        ((1.0 - uv_u) * (1.0 - uv_v))[:, np.newaxis] * p00[np.newaxis, :]
+        + (uv_u * (1.0 - uv_v))[:, np.newaxis] * p10[np.newaxis, :]
+        + (uv_u * uv_v)[:, np.newaxis] * p11[np.newaxis, :]
+        + ((1.0 - uv_u) * uv_v)[:, np.newaxis] * p01[np.newaxis, :]
+    )
 
 
 def interpolate_unit_vectors(
