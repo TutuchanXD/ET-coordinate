@@ -18,7 +18,7 @@ def focal_to_local(
     *,
     max_iter: int,
     tol: float,
-    clip_bounds: tuple[float, float] = (-0.25, 1.25),
+    clip_bounds: tuple[float, float] | None = (-0.25, 1.25),
 ) -> tuple[float, float]:
     return bilinear_inverse(
         detector.focal_corners,
@@ -41,7 +41,7 @@ def field_to_local(
     *,
     max_iter: int,
     tol: float,
-    clip_bounds: tuple[float, float] = (-0.25, 1.25),
+    clip_bounds: tuple[float, float] | None = (-0.25, 1.25),
 ) -> tuple[float, float]:
     return bilinear_inverse(
         detector.field_corners,
@@ -59,7 +59,7 @@ def focal_to_field(
     *,
     max_iter: int,
     tol: float,
-    clip_bounds: tuple[float, float] = (-0.25, 1.25),
+    clip_bounds: tuple[float, float] | None = (-0.25, 1.25),
 ) -> tuple[float, float]:
     u, v = focal_to_local(
         detector,
@@ -79,7 +79,7 @@ def field_to_focal(
     *,
     max_iter: int,
     tol: float,
-    clip_bounds: tuple[float, float] = (-0.25, 1.25),
+    clip_bounds: tuple[float, float] | None = (-0.25, 1.25),
 ) -> tuple[float, float]:
     u, v = field_to_local(
         detector,

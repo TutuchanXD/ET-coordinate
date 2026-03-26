@@ -1,5 +1,10 @@
 from .config import ETCoordConfig
-from .models import DetectorSpec, InverseCandidate, Registry, TransformResult
+from .models import DetectorSpec, InverseCandidate, PrincipalPointResult, Registry, TransformResult
+from .principal_point import (
+    PRINCIPAL_POINT_FOCAL_MM,
+    all_detector_principal_points,
+    detector_principal_point,
+)
 from .registry import load_registry
 from .transform import (
     Transformer,
@@ -23,8 +28,12 @@ __all__ = [
     "CoordinateExplorerApp",
     "ETCoordConfig",
     "InverseCandidate",
+    "PRINCIPAL_POINT_FOCAL_MM",
+    "PrincipalPointResult",
     "Registry",
     "TransformResult",
+    "all_detector_principal_points",
+    "detector_principal_point",
     "Transformer",
     "field_to_focal",
     "focal_to_field",

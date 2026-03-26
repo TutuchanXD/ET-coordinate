@@ -134,3 +134,15 @@ class TransformResult:
     vector_xyz: tuple[float, float, float] | None = None
     residual_arcsec: float | None = None
     candidates: tuple[InverseCandidate, ...] = field(default_factory=tuple)
+
+
+@dataclass(frozen=True, slots=True)
+class PrincipalPointResult:
+    detector_id: str
+    focal_x_mm: float
+    focal_y_mm: float
+    u: float
+    v: float
+    xpix: float
+    ypix: float
+    inside_detector: bool

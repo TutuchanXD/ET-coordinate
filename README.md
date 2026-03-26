@@ -36,6 +36,38 @@ sky = transformer.focal_to_sky("main_ru", focal.x_mm, focal.y_mm, frame="galacti
 back = transformer.sky_to_focal(l=sky.l_deg, b=sky.b_deg)
 ```
 
+For guiding and attitude-solving workflows, the package also exposes a focal-plane
+principal-point definition and helpers to convert it into each detector's local
+coordinates. The default principal point is defined in focal-plane millimeters
+and currently fixed at `(0.0, 0.0)`:
+
+```python
+from et_coord import (
+    PRINCIPAL_POINT_FOCAL_MM,
+    all_detector_principal_points,
+    detector_principal_point,
+)
+
+principal_points = all_detector_principal_points(registry)
+guide_top = principal_points["guide_top"]
+print(PRINCIPAL_POINT_FOCAL_MM, guide_top.xpix, guide_top.ypix, guide_top.inside_detector)
+
+main_ru = detector_principal_point(registry, "main_ru")
+print(main_ru.u, main_ru.v, main_ru.xpix, main_ru.ypix)
+```
+
+Each principal-point lookup returns a `PrincipalPointResult` with:
+
+- `focal_x_mm`, `focal_y_mm`: the focal-plane principal-point definition
+- `u`, `v`: detector-local normalized coordinates
+- `xpix`, `ypix`: detector-local pixel coordinates
+- `inside_detector`: whether the principal point falls inside that detector's footprint
+
+The principal-point helpers intentionally allow off-detector solutions. This is
+useful for guide-camera attitude pipelines where the focal-plane principal point
+must remain globally well defined even when it falls outside the active detector
+area.
+
 All public transform calls return a `TransformResult` dataclass with the full
 available coordinate chain, including `u`, `v`, pixel, focal, field, and sky
 values when they are known.
