@@ -83,6 +83,22 @@ class Transformer:
         vector = detector.sky_patch.vector_at(u, v)
         return self._result_from_local(detector_id, u, v, vector=vector, frame=frame)
 
+    def pixel_to_sky(
+        self,
+        detector_id: str,
+        xpix: float,
+        ypix: float,
+        *,
+        frame: str = "galactic",
+    ) -> TransformResult:
+        focal = self.pixel_to_focal(detector_id, xpix, ypix)
+        return self.focal_to_sky(
+            detector_id,
+            float(focal.x_mm),
+            float(focal.y_mm),
+            frame=frame,
+        )
+
     def sky_to_focal(
         self,
         *,
@@ -330,6 +346,17 @@ def focal_to_sky(
     frame: str = "galactic",
 ) -> TransformResult:
     return Transformer(registry).focal_to_sky(detector_id, x_mm, y_mm, frame=frame)
+
+
+def pixel_to_sky(
+    registry: Registry,
+    detector_id: str,
+    xpix: float,
+    ypix: float,
+    *,
+    frame: str = "galactic",
+) -> TransformResult:
+    return Transformer(registry).pixel_to_sky(detector_id, xpix, ypix, frame=frame)
 
 
 def sky_to_focal(
