@@ -27,14 +27,25 @@ def test_main_detector_principal_point_coordinates(registry):
 def test_guide_detector_principal_point_coordinates_are_unclipped(registry):
     from et_coord import detector_principal_point
 
+    detector = registry.detectors["guide_top"]
     result = detector_principal_point(registry, "guide_top")
 
     assert result.detector_id == "guide_top"
     assert result.inside_detector is False
     assert result.u < -1.0
     assert result.v < -1.0
-    assert math.isclose(result.xpix, -4206.153846153846, rel_tol=0.0, abs_tol=1e-9)
-    assert math.isclose(result.ypix, -15832.307692307691, rel_tol=0.0, abs_tol=1e-9)
+    assert math.isclose(
+        result.xpix,
+        detector.focal_x_max / detector.pixel_size_mm,
+        rel_tol=0.0,
+        abs_tol=1e-9,
+    )
+    assert math.isclose(
+        result.ypix,
+        -detector.focal_y_min / detector.pixel_size_mm,
+        rel_tol=0.0,
+        abs_tol=1e-9,
+    )
 
 
 def test_all_detector_principal_points_covers_registry(registry):
