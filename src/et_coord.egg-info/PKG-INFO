@@ -39,7 +39,8 @@ It provides:
 - `examples/plot_footprints.py`: simple focal/sky footprint visualization
 - `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
 - `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
-- `gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
+- `demo/gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
+- `demo/focal_plane_layout_demo.ipynb`: focal-plane layout demo
 
 ## Usage
 

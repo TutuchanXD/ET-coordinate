@@ -22,8 +22,9 @@ It provides:
 - `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
 - `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
 - `data_microlens_guideonly/`: microlens guider data for the guide-only mode
-- `microlens_guide_only_demo.ipynb`: guide-only microlens guider data demo
-- `gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
+- `demo/microlens_guide_only_demo.ipynb`: guide-only microlens guider data demo
+- `demo/gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
+- `demo/focal_plane_layout_demo.ipynb`: focal-plane layout demo
 
 ## Usage
 
