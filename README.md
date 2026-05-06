@@ -21,6 +21,8 @@ It provides:
 - `examples/plot_footprints.py`: simple focal/sky footprint visualization
 - `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
 - `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
+- `data_microlens_guideonly/`: microlens guider data for the guide-only mode
+- `microlens_guide_only_demo.ipynb`: guide-only microlens guider data demo
 - `gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
 
 ## Usage
@@ -74,6 +76,28 @@ area.
 All public transform calls return a `TransformResult` dataclass with the full
 available coordinate chain, including `u`, `v`, pixel, focal, field, and sky
 values when they are known.
+
+## Guide-Only Mode
+
+The default registry represents the ET transit focal plane with four main
+detectors and four guide detectors. The package also supports a guide-only
+registry for data sets that contain guide cameras without a matching main-camera
+sky model:
+
+```python
+from et_coord import ETCoordConfig, Transformer, load_registry
+
+registry = load_registry("data_microlens_guideonly", ETCoordConfig.guide_only())
+transformer = Transformer(registry)
+sky = transformer.pixel_to_sky("guide_top", xpix=1024.0, ypix=1024.0)
+```
+
+The microlens guide-only data set intentionally contains only `fov.csv` and
+`guiding_cmos_edge.csv`; `load_registry(..., ETCoordConfig.guide_only())` does
+not require `all_projected_points.csv`. Its `cmos_id` convention is the package
+default: `1=guide_top`, `2=guide_left`, `3=guide_bottom`, `4=guide_right`.
+Do not combine this guide-only pointing with the default ET transit main-camera
+sky patches as one physical instrument model.
 
 ## Sky Regions And Gaia Queries
 
