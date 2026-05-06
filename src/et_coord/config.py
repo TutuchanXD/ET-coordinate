@@ -21,6 +21,13 @@ DEFAULT_DETECTOR_ORDER = (
     "guide_right",
 )
 
+DEFAULT_GUIDE_DETECTOR_ORDER = (
+    "guide_top",
+    "guide_left",
+    "guide_bottom",
+    "guide_right",
+)
+
 DEFAULT_MAIN_EDGE_MAPPING = {
     1: ("main_rd", "bottom"),
     2: ("main_rd", "right"),
@@ -87,6 +94,28 @@ class ETCoordConfig:
     sky_inverse_center_margin_deg: float = 2.0
     sky_inverse_optimizer_maxiter: int = 80
     strict_validation: bool = True
+
+    @classmethod
+    def guide_only(
+        cls,
+        *,
+        csv_files: Mapping[str, str] | None = None,
+        detector_order: tuple[str, ...] = DEFAULT_GUIDE_DETECTOR_ORDER,
+        guide_cmos_mapping: Mapping[int, str] | None = None,
+    ) -> "ETCoordConfig":
+        files = dict(DEFAULT_CSV_FILES)
+        if csv_files is not None:
+            files.update(csv_files)
+        return cls(
+            csv_files=files,
+            detector_order=detector_order,
+            main_edge_mapping={},
+            guide_cmos_mapping=(
+                dict(DEFAULT_GUIDE_CMOS_MAPPING)
+                if guide_cmos_mapping is None
+                else dict(guide_cmos_mapping)
+            ),
+        )
 
     def pixel_size_for(self, detector_id: str) -> float:
         detector_type = "main" if detector_id.startswith("main_") else "guide"

@@ -16,9 +16,31 @@ from .validators import (
 )
 
 
+def _has_main_detectors(config: ETCoordConfig) -> bool:
+    return any(detector_id.startswith("main_") for detector_id in config.detector_order)
+
+
+def _has_guide_detectors(config: ETCoordConfig) -> bool:
+    return any(detector_id.startswith("guide_") for detector_id in config.detector_order)
+
+
+def _required_csv_files(config: ETCoordConfig) -> dict[str, str]:
+    required_keys = ["fov"]
+    if _has_main_detectors(config):
+        required_keys.append("main_edges")
+    if _has_guide_detectors(config):
+        required_keys.append("guide_edges")
+
+    csv_files = dict(config.csv_files)
+    missing_keys = [key for key in required_keys if key not in csv_files]
+    if missing_keys:
+        raise ValueError(f"ETCoordConfig.csv_files is missing required keys: {missing_keys}")
+    return {key: csv_files[key] for key in required_keys}
+
+
 def _resolve_data_dir(data_dir: str | Path, config: ETCoordConfig) -> Path:
     candidate = Path(data_dir).expanduser().resolve()
-    csv_files = config.csv_files
+    csv_files = _required_csv_files(config)
     if all((candidate / filename).exists() for filename in csv_files.values()):
         return candidate
 
@@ -36,13 +58,23 @@ def load_registry(data_dir: str | Path, config: ETCoordConfig | None = None) -> 
     csv_files = config.csv_files
 
     fov = pd.read_csv(resolved_data_dir / csv_files["fov"])
-    main_edges = pd.read_csv(resolved_data_dir / csv_files["main_edges"])
-    guide_edges = pd.read_csv(resolved_data_dir / csv_files["guide_edges"])
+    main_edges = (
+        pd.read_csv(resolved_data_dir / csv_files["main_edges"])
+        if _has_main_detectors(config)
+        else None
+    )
+    guide_edges = (
+        pd.read_csv(resolved_data_dir / csv_files["guide_edges"])
+        if _has_guide_detectors(config)
+        else None
+    )
 
     if config.strict_validation:
         validate_fov_dataframe(fov, config)
-        validate_main_edges_dataframe(main_edges, config)
-        validate_guide_edges_dataframe(guide_edges, config)
+        if main_edges is not None:
+            validate_main_edges_dataframe(main_edges, config)
+        if guide_edges is not None:
+            validate_guide_edges_dataframe(guide_edges, config)
 
     detectors: dict[str, DetectorSpec] = {}
     for detector_id in config.detector_order:
@@ -58,24 +90,26 @@ def load_registry(data_dir: str | Path, config: ETCoordConfig | None = None) -> 
         )
 
     main_raw_edges: dict[str, dict[str, object]] = {}
-    for edge_index, group in main_edges.groupby("edge_index", sort=True):
-        detector_id, edge_name = config.main_edge_mapping[int(edge_index)]
-        vectors = lonlat_to_vector(
-            group["ra"].to_numpy(dtype=float),
-            group["dec"].to_numpy(dtype=float),
-        )
-        main_raw_edges.setdefault(detector_id, {})[edge_name] = vectors
+    if main_edges is not None:
+        for edge_index, group in main_edges.groupby("edge_index", sort=True):
+            detector_id, edge_name = config.main_edge_mapping[int(edge_index)]
+            vectors = lonlat_to_vector(
+                group["ra"].to_numpy(dtype=float),
+                group["dec"].to_numpy(dtype=float),
+            )
+            main_raw_edges.setdefault(detector_id, {})[edge_name] = vectors
 
     for detector_id, edge_map in main_raw_edges.items():
         detectors[detector_id].sky_patch = build_sky_patch(detector_id, edge_map)
 
-    for cmos_id, group in guide_edges.groupby("cmos_id", sort=True):
-        detector_id = config.guide_cmos_mapping[int(cmos_id)]
-        vectors = lonlat_to_vector(
-            group["ra_deg"].to_numpy(dtype=float),
-            group["dec_deg"].to_numpy(dtype=float),
-        )
-        raw_edges = split_guiding_boundary_vectors(vectors, config)
-        detectors[detector_id].sky_patch = build_sky_patch(detector_id, raw_edges)
+    if guide_edges is not None:
+        for cmos_id, group in guide_edges.groupby("cmos_id", sort=True):
+            detector_id = config.guide_cmos_mapping[int(cmos_id)]
+            vectors = lonlat_to_vector(
+                group["ra_deg"].to_numpy(dtype=float),
+                group["dec_deg"].to_numpy(dtype=float),
+            )
+            raw_edges = split_guiding_boundary_vectors(vectors, config)
+            detectors[detector_id].sky_patch = build_sky_patch(detector_id, raw_edges)
 
     return Registry(data_dir=resolved_data_dir, config=config, detectors=detectors)
