@@ -94,6 +94,46 @@ class ETCoordConfig:
     sky_inverse_center_margin_deg: float = 2.0
     sky_inverse_optimizer_maxiter: int = 80
     strict_validation: bool = True
+    payload: str = "transit"
+    detector_subset: str = "full"
+
+    @classmethod
+    def transit(cls) -> "ETCoordConfig":
+        return cls(payload="transit", detector_subset="full")
+
+    @classmethod
+    def microlens(cls) -> "ETCoordConfig":
+        return cls(payload="microlens", detector_subset="full")
+
+    @classmethod
+    def transit_guide_only(
+        cls,
+        *,
+        csv_files: Mapping[str, str] | None = None,
+        detector_order: tuple[str, ...] = DEFAULT_GUIDE_DETECTOR_ORDER,
+        guide_cmos_mapping: Mapping[int, str] | None = None,
+    ) -> "ETCoordConfig":
+        return cls.guide_only(
+            csv_files=csv_files,
+            detector_order=detector_order,
+            guide_cmos_mapping=guide_cmos_mapping,
+            payload="transit",
+        )
+
+    @classmethod
+    def microlens_guide_only(
+        cls,
+        *,
+        csv_files: Mapping[str, str] | None = None,
+        detector_order: tuple[str, ...] = DEFAULT_GUIDE_DETECTOR_ORDER,
+        guide_cmos_mapping: Mapping[int, str] | None = None,
+    ) -> "ETCoordConfig":
+        return cls.guide_only(
+            csv_files=csv_files,
+            detector_order=detector_order,
+            guide_cmos_mapping=guide_cmos_mapping,
+            payload="microlens",
+        )
 
     @classmethod
     def guide_only(
@@ -102,6 +142,7 @@ class ETCoordConfig:
         csv_files: Mapping[str, str] | None = None,
         detector_order: tuple[str, ...] = DEFAULT_GUIDE_DETECTOR_ORDER,
         guide_cmos_mapping: Mapping[int, str] | None = None,
+        payload: str = "generic",
     ) -> "ETCoordConfig":
         files = dict(DEFAULT_CSV_FILES)
         if csv_files is not None:
@@ -115,6 +156,8 @@ class ETCoordConfig:
                 if guide_cmos_mapping is None
                 else dict(guide_cmos_mapping)
             ),
+            payload=payload,
+            detector_subset="guide_only",
         )
 
     def pixel_size_for(self, detector_id: str) -> float:
