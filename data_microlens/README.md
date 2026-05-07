@@ -6,7 +6,7 @@ cameras. Load it with:
 ```python
 from et_coord import ETCoordConfig, load_registry
 
-registry = load_registry("data_microlens_guideonly", ETCoordConfig.guide_only())
+registry = load_registry("data_microlens", ETCoordConfig.microlens_guide_only())
 ```
 
 Files:
@@ -20,5 +20,7 @@ Files:
 
 The sky boundaries were generated from the boresight, focal length, and roll
 convention in `examples/generate_microlens_guider_edges.py`. This dataset is
-intentionally guide-only; it should not be mixed with the default ET transit
-main-detector sky patches in one physical pointing model.
+currently guide-only; future microlens main-detector data should be added here
+instead of creating a second microlens data directory. Do not mix this partial
+microlens pointing with the default ET transit main-detector sky patches in one
+physical pointing model.

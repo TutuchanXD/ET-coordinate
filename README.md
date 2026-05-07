@@ -21,7 +21,7 @@ It provides:
 - `examples/plot_footprints.py`: simple focal/sky footprint visualization
 - `examples/launch_coordinate_server.py`: starts the recommended dynamic explorer
 - `examples/launch_coordinate_explorer.py`: writes the older static HTML explorer
-- `data_microlens_guideonly/`: microlens guider data for the guide-only mode
+- `data_microlens/`: microlens payload data; currently supports guide-only mode
 - `demo/microlens_guide_only_demo.ipynb`: guide-only microlens guider data demo
 - `demo/gaia_query_demo.ipynb`: quick demo of region classification and Gaia queries
 - `demo/focal_plane_layout_demo.ipynb`: focal-plane layout demo
@@ -88,17 +88,20 @@ sky model:
 ```python
 from et_coord import ETCoordConfig, Transformer, load_registry
 
-registry = load_registry("data_microlens_guideonly", ETCoordConfig.guide_only())
+registry = load_registry("data_microlens", ETCoordConfig.microlens_guide_only())
 transformer = Transformer(registry)
 sky = transformer.pixel_to_sky("guide_top", xpix=1024.0, ypix=1024.0)
 ```
 
 The microlens guide-only data set intentionally contains only `fov.csv` and
-`guiding_cmos_edge.csv`; `load_registry(..., ETCoordConfig.guide_only())` does
-not require `all_projected_points.csv`. Its `cmos_id` convention is the package
-default: `1=guide_top`, `2=guide_left`, `3=guide_bottom`, `4=guide_right`.
-Do not combine this guide-only pointing with the default ET transit main-camera
-sky patches as one physical instrument model.
+`guiding_cmos_edge.csv`; `load_registry(..., ETCoordConfig.microlens_guide_only())`
+does not require `all_projected_points.csv`. Its `cmos_id` convention is the
+package default: `1=guide_top`, `2=guide_left`, `3=guide_bottom`, `4=guide_right`.
+Use `ETCoordConfig.transit_guide_only()` for transit guide-only subsets, so the
+payload and detector subset remain explicit. Do not combine microlens guide-only
+pointing with the default ET transit main-camera sky patches as one physical
+instrument model. When microlens main-detector data arrives, it should extend
+`data_microlens/` and use `ETCoordConfig.microlens()`.
 
 ## Sky Regions And Gaia Queries
 

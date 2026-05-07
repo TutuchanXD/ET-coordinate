@@ -98,6 +98,14 @@ class Registry:
     config: "ETCoordConfig"
     detectors: dict[str, DetectorSpec]
 
+    @property
+    def payload(self) -> str:
+        return self.config.payload
+
+    @property
+    def detector_subset(self) -> str:
+        return self.config.detector_subset
+
     def get_detector(self, detector_id: str) -> DetectorSpec:
         try:
             return self.detectors[detector_id]

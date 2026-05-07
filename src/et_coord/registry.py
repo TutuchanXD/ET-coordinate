@@ -49,7 +49,11 @@ def _resolve_data_dir(data_dir: str | Path, config: ETCoordConfig) -> Path:
         return nested
 
     required = ", ".join(csv_files.values())
-    raise FileNotFoundError(f"Could not find {required} under {candidate}")
+    raise FileNotFoundError(
+        "Could not find "
+        f"{required} under {candidate} "
+        f"for payload={config.payload!r}, detector_subset={config.detector_subset!r}"
+    )
 
 
 def load_registry(data_dir: str | Path, config: ETCoordConfig | None = None) -> Registry:

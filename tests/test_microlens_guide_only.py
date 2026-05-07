@@ -16,8 +16,10 @@ MICROLENS_GUIDE_CENTER_RA_DEC = {
 def test_microlens_guide_only_registry_loads_without_main_edges(root_dir):
     from et_coord import ETCoordConfig, load_registry
 
-    registry = load_registry(root_dir / "data_microlens_guideonly", ETCoordConfig.guide_only())
+    registry = load_registry(root_dir / "data_microlens", ETCoordConfig.microlens_guide_only())
 
+    assert registry.payload == "microlens"
+    assert registry.detector_subset == "guide_only"
     assert tuple(registry.detectors) == (
         "guide_top",
         "guide_left",
@@ -32,7 +34,7 @@ def test_microlens_guide_only_registry_loads_without_main_edges(root_dir):
 def test_microlens_guide_only_detector_names_match_orientation_report(root_dir):
     from et_coord import ETCoordConfig, load_registry
 
-    registry = load_registry(root_dir / "data_microlens_guideonly", ETCoordConfig.guide_only())
+    registry = load_registry(root_dir / "data_microlens", ETCoordConfig.microlens_guide_only())
 
     for detector_id, (expected_ra_deg, expected_dec_deg) in MICROLENS_GUIDE_CENTER_RA_DEC.items():
         detector = registry.detectors[detector_id]
@@ -44,7 +46,7 @@ def test_microlens_guide_only_detector_names_match_orientation_report(root_dir):
 def test_microlens_guide_only_sky_roundtrip(root_dir):
     from et_coord import ETCoordConfig, Transformer, load_registry
 
-    registry = load_registry(root_dir / "data_microlens_guideonly", ETCoordConfig.guide_only())
+    registry = load_registry(root_dir / "data_microlens", ETCoordConfig.microlens_guide_only())
     transformer = Transformer(registry)
 
     for detector_id, detector in registry.detectors.items():

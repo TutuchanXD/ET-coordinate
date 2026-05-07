@@ -28,25 +28,25 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--fov-csv",
         type=Path,
-        default=root / "data_microlens_guideonly" / "original" / "fov_microlens_guider.csv",
+        default=root / "data_microlens" / "original" / "fov_microlens_guider.csv",
         help="CSV with four guider detectors and their corner focal/field coordinates.",
     )
     parser.add_argument(
         "--output-csv",
         type=Path,
-        default=root / "data_microlens_guideonly" / "generated" / "guiding_cmos_edge_microlens_dense.csv",
+        default=root / "data_microlens" / "generated" / "guiding_cmos_edge_microlens_dense.csv",
         help="Output CSV path.",
     )
     parser.add_argument(
         "--compat-output-csv",
         type=Path,
-        default=root / "data_microlens_guideonly" / "guiding_cmos_edge.csv",
+        default=root / "data_microlens" / "guiding_cmos_edge.csv",
         help="ETguider-compatible 400-point-per-detector loop CSV path.",
     )
     parser.add_argument(
         "--report-path",
         type=Path,
-        default=root / "data_microlens_guideonly" / "original" / "guiding_cmos_edge_microlens_orientation.md",
+        default=root / "data_microlens" / "original" / "guiding_cmos_edge_microlens_orientation.md",
         help="Markdown report path for detector orientation checks.",
     )
     parser.add_argument(

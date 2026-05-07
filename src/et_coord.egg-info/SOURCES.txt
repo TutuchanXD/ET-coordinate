@@ -25,6 +25,7 @@ tests/test_detector_mapping.py
 tests/test_fov_loading.py
 tests/test_guide_edges.py
 tests/test_main_edges.py
+tests/test_microlens_guide_only.py
 tests/test_principal_point.py
 tests/test_roundtrip_focal_field.py
 tests/test_roundtrip_sky_inverse.py
