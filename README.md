@@ -1,7 +1,6 @@
 # ET Coordinate Package
 
-This package implements the ET V0 coordinate-conversion prototype described in
-`ET_坐标转换包开发说明_V0_final.pdf`.
+This package implements the ET V0 focal-plane coordinate-conversion prototype.
 
 It provides:
 
@@ -236,6 +235,10 @@ from et_coord import write_visualization_page
 root = Path("/home/cxgao/ET/et_focalplane")
 output = write_visualization_page(root / "data", root / "et_coordinate_explorer.html")
 ```
+
+## License
+
+This project is licensed under the GNU General Public License v3.0.
 
 ## Notes
 
