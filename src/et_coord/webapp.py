@@ -1419,18 +1419,6 @@ def _inside_detector_local(u: float | None, v: float | None, *, tolerance: float
     return (-tolerance <= u <= 1.0 + tolerance) and (-tolerance <= v <= 1.0 + tolerance)
 
 
-def _default_detector_id(registry: Registry, *, preferred: str = "main_ru") -> str:
-    detector = registry.detectors.get(preferred)
-    if detector is not None and detector.sky_patch is not None:
-        return preferred
-
-    for detector_id, detector in registry.detectors.items():
-        if detector.sky_patch is not None:
-            return detector_id
-
-    raise ValueError("Registry does not contain any detector with an attached sky patch.")
-
-
 def _serialize_result(result: TransformResult, *, message: str | None = None) -> dict[str, object]:
     field_radius_deg = None
     if result.field_x_deg is not None and result.field_y_deg is not None:
@@ -1523,7 +1511,7 @@ class CoordinateExplorerApp:
                 self._special_point(detector_id, 0.5, 0.5, "center", "center"),
             ]
 
-        default_detector_id = _default_detector_id(self.registry)
+        default_detector_id = self.registry.default_detector_id()
         default_detector = self.registry.detectors[default_detector_id]
         default_center = np.mean(default_detector.focal_corners, axis=0)
         default_selection = _serialize_result(

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from dataclasses import replace
+
 
 def test_visualization_html_generation(tmp_path, data_dir):
     from et_coord.visualization import write_visualization_page
@@ -34,3 +36,21 @@ def test_visualization_html_generation_supports_microlens_guide_only(root_dir):
     assert initial["kind"] == "center"
     assert "ET Coordinate Explorer" in html
     assert "guide_top" in html
+
+
+def test_visualization_bundle_skips_detectors_without_sky_patch(registry):
+    from et_coord.models import Registry
+    from et_coord.visualization import build_visualization_bundle
+
+    detectors = dict(registry.detectors)
+    detectors["guide_right"] = replace(detectors["guide_right"], sky_patch=None)
+    partial_registry = Registry(
+        data_dir=registry.data_dir,
+        config=registry.config,
+        detectors=detectors,
+    )
+
+    bundle = build_visualization_bundle(partial_registry, sample_resolution=9)
+
+    assert "guide_right" not in bundle["detector_colors"]
+    assert "guide_right" not in bundle["local_snap_thresholds"]

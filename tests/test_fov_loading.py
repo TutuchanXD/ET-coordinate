@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import replace
 import shutil
 from pathlib import Path
 
@@ -63,3 +64,21 @@ def test_transit_guide_only_config_loads_guide_only_data(data_dir: Path, tmp_pat
 def test_detector_pixel_sizes(registry):
     assert registry.detectors["main_lu"].pixel_size_mm == 0.01
     assert registry.detectors["guide_top"].pixel_size_mm == 0.0065
+
+
+def test_registry_default_detector_prefers_main_ru(registry):
+    assert registry.default_detector_id() == "main_ru"
+
+
+def test_registry_default_detector_falls_back_to_first_detector_with_sky_patch(registry):
+    from et_coord.models import Registry
+
+    detectors = dict(registry.detectors)
+    detectors["main_ru"] = replace(detectors["main_ru"], sky_patch=None)
+    partial_registry = Registry(
+        data_dir=registry.data_dir,
+        config=registry.config,
+        detectors=detectors,
+    )
+
+    assert partial_registry.default_detector_id() == "main_lu"

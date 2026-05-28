@@ -519,18 +519,6 @@ def _closed_polygon(points: np.ndarray) -> np.ndarray:
     return np.vstack([points, points[0]])
 
 
-def _default_detector_id(registry: Registry, *, preferred: str = "main_ru") -> str:
-    detector = registry.detectors.get(preferred)
-    if detector is not None and detector.sky_patch is not None:
-        return preferred
-
-    for detector_id, detector in registry.detectors.items():
-        if detector.sky_patch is not None:
-            return detector_id
-
-    raise ValueError("Registry does not contain any detector with an attached sky patch.")
-
-
 def _kind_label(kind: str) -> str:
     labels = {
         "corner": "Corner",
@@ -697,7 +685,7 @@ def build_visualization_bundle(
     sky_extent = np.ptp(sky_array, axis=0)
     sky_eq_extent = np.ptp(sky_eq_array, axis=0)
 
-    default_detector_id = _default_detector_id(registry)
+    default_detector_id = registry.default_detector_id()
     default_index = next(
         sample["sample_index"]
         for sample in samples
@@ -729,7 +717,7 @@ def build_visualization_bundle(
                 ])
                 * 0.055
             )
-            for detector_id in registry.detectors
+            for detector_id in detector_order
         },
     }
 

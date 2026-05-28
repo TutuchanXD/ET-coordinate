@@ -113,6 +113,17 @@ class Registry:
             available = ", ".join(sorted(self.detectors))
             raise KeyError(f"Unknown detector_id {detector_id!r}. Available: {available}") from exc
 
+    def default_detector_id(self, *, preferred: str = "main_ru") -> str:
+        detector = self.detectors.get(preferred)
+        if detector is not None and detector.sky_patch is not None:
+            return preferred
+
+        for detector_id, detector in self.detectors.items():
+            if detector.sky_patch is not None:
+                return detector_id
+
+        raise ValueError("Registry does not contain any detector with an attached sky patch.")
+
 
 @dataclass(frozen=True, slots=True)
 class InverseCandidate:
