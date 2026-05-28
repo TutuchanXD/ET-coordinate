@@ -1461,7 +1461,7 @@ class CoordinateExplorerApp:
         detector_polygons: dict[str, dict[str, list[list[float]]]] = {}
         special_points: dict[str, list[dict[str, object]]] = {}
         local_ranges = {}
-        detector_order = list(self.registry.detectors)
+        detector_order: list[str] = []
         focal_points: list[np.ndarray] = []
         field_points: list[np.ndarray] = []
         sky_eq_points: list[np.ndarray] = []
@@ -1470,6 +1470,7 @@ class CoordinateExplorerApp:
         for detector_id, detector in self.registry.detectors.items():
             if detector.sky_patch is None:
                 continue
+            detector_order.append(detector_id)
             eq_polygon = np.array(
                 [vector_to_lonlat(vector) for vector in detector.sky_patch.boundary_loop_vectors],
                 dtype=float,
@@ -1510,12 +1511,14 @@ class CoordinateExplorerApp:
                 self._special_point(detector_id, 0.5, 0.5, "center", "center"),
             ]
 
-        main_ru_center = np.mean(self.registry.detectors["main_ru"].focal_corners, axis=0)
+        default_detector_id = self.registry.default_detector_id()
+        default_detector = self.registry.detectors[default_detector_id]
+        default_center = np.mean(default_detector.focal_corners, axis=0)
         default_selection = _serialize_result(
             self.transformer.focal_to_sky(
-                "main_ru",
-                float(main_ru_center[0]),
-                float(main_ru_center[1]),
+                default_detector_id,
+                float(default_center[0]),
+                float(default_center[1]),
                 frame="galactic",
             )
         )
@@ -1566,7 +1569,10 @@ class CoordinateExplorerApp:
         }
         return {
             "detector_order": detector_order,
-            "detector_colors": DETECTOR_COLORS,
+            "detector_colors": {
+                detector_id: DETECTOR_COLORS.get(detector_id, "#18212d")
+                for detector_id in detector_order
+            },
             "detector_polygons": detector_polygons,
             "special_points": special_points,
             "local_ranges": local_ranges,

@@ -600,10 +600,12 @@ def build_visualization_bundle(
         "sky_gal": {},
         "sky_eq": {},
     }
+    detector_order: list[str] = []
 
     for detector_id, detector in registry.detectors.items():
         if detector.sky_patch is None:
             continue
+        detector_order.append(detector_id)
 
         u_values = np.linspace(0.0, 1.0, sample_resolution)
         v_values = np.linspace(0.0, 1.0, sample_resolution)
@@ -683,10 +685,11 @@ def build_visualization_bundle(
     sky_extent = np.ptp(sky_array, axis=0)
     sky_eq_extent = np.ptp(sky_eq_array, axis=0)
 
+    default_detector_id = registry.default_detector_id()
     default_index = next(
         sample["sample_index"]
         for sample in samples
-        if sample["detector_id"] == "main_ru" and sample["kind"] == "center"
+        if sample["detector_id"] == default_detector_id and sample["kind"] == "center"
     )
 
     return {
@@ -695,7 +698,10 @@ def build_visualization_bundle(
         "detector_samples": detector_samples,
         "detector_polygons": detector_polygons,
         "detector_samples_xy": detector_samples_xy,
-        "detector_colors": DETECTOR_COLORS,
+        "detector_colors": {
+            detector_id: DETECTOR_COLORS.get(detector_id, "#18212d")
+            for detector_id in detector_order
+        },
         "default_index": default_index,
         "local_ranges": local_ranges,
         "snap_thresholds": {
@@ -711,7 +717,7 @@ def build_visualization_bundle(
                 ])
                 * 0.055
             )
-            for detector_id in registry.detectors
+            for detector_id in detector_order
         },
     }
 

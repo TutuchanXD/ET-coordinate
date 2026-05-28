@@ -15,6 +15,25 @@ def test_webapp_bootstrap_is_lightweight(registry):
     assert len(json.dumps(payload)) < 200_000
 
 
+def test_webapp_bootstrap_supports_microlens_guide_only(root_dir):
+    from et_coord import ETCoordConfig, load_registry
+    from et_coord.webapp import CoordinateExplorerApp
+
+    registry = load_registry(root_dir / "data_microlens", ETCoordConfig.microlens_guide_only())
+    app = CoordinateExplorerApp(registry)
+    payload = app.bootstrap_payload()
+
+    assert payload["default_selection"]["status"] == "ok"
+    assert payload["default_selection"]["detector_id"] == "guide_top"
+    assert set(payload["detector_order"]) == {
+        "guide_top",
+        "guide_left",
+        "guide_bottom",
+        "guide_right",
+    }
+    assert set(payload["detector_colors"]) == set(payload["detector_order"])
+
+
 def test_webapp_bootstrap_exposes_special_points_and_snap_thresholds(registry):
     from et_coord.webapp import CoordinateExplorerApp
 
