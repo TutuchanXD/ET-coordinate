@@ -13,6 +13,14 @@ from .principal_point import (
     detector_principal_point,
 )
 from .registry import load_registry
+from .registry_identity import (
+    REGISTRY_SEMANTIC_ALGORITHM_REVISION,
+    SEMANTIC_REGISTRY_FREEZE_STATUS,
+    SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID,
+    SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION,
+    semantic_registry_identity,
+    semantic_registry_manifest,
+)
 from .sky_region import (
     DetectorRegionMatch,
     SkyCircleRegion,
@@ -52,6 +60,10 @@ __all__ = [
     "PRINCIPAL_POINT_FOCAL_MM",
     "PrincipalPointResult",
     "Registry",
+    "REGISTRY_SEMANTIC_ALGORITHM_REVISION",
+    "SEMANTIC_REGISTRY_FREEZE_STATUS",
+    "SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID",
+    "SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION",
     "SkyCircleRegion",
     "SkyPointMatchResult",
     "SkyPolygonRegion",
@@ -72,6 +84,8 @@ __all__ = [
     "pixel_to_focal",
     "pixel_to_sky",
     "render_visualization_html",
+    "semantic_registry_identity",
+    "semantic_registry_manifest",
     "serve_coordinate_explorer",
     "sky_to_focal",
     "start_coordinate_explorer_server",
