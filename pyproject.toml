@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "et-coord"
-version = "0.1.1"
+version = "0.1.2"
 description = "ET focal, field, pixel, and sky coordinate transforms"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }
