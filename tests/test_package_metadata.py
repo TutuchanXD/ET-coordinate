@@ -12,4 +12,4 @@ def test_project_version_marks_semantic_registry_identity_release() -> None:
         (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     )
 
-    assert payload["project"]["version"] == "0.1.1"
+    assert payload["project"]["version"] == "0.1.2"

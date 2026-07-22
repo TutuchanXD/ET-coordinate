@@ -1,13 +1,15 @@
-"""Semantic, but not owner-frozen, ET focal-plane registry identity.
+"""Runtime-verifiable ET focal-plane semantic identity and owner attestation.
 
-The identity intentionally binds only inputs that can change coordinate
+The stable semantic-content digest binds only inputs that can change coordinate
 semantics: the required registry CSV payload, ``ETCoordConfig``, and the
-coordinate-transform implementation.  It deliberately excludes repository
-documentation and the absolute registry path from the digest.
+coordinate-transform implementation.  Governance fields, repository
+documentation, and the absolute registry path are deliberately excluded.
 
-``candidate_pending_owner_freeze`` is a hard-coded status.  Consumers may use
-the manifest for provenance and reproducibility checks, but must not treat it
-as an owner-approved science baseline.
+The bundled owner attestation approves exactly one semantic-content digest.  It
+is a declarative project decision record, not a cryptographic signature.  At
+runtime, verification recomputes the semantic-content digest and the historical
+candidate identity, checks the attestation record digest, and requires the
+record to match the one bundled with this trusted package distribution.
 """
 
 from __future__ import annotations
@@ -25,8 +27,31 @@ from .registry import _required_csv_files, _resolve_data_dir
 
 SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID = "et_coord.semantic_registry_identity.v1"
 SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION = 1
-SEMANTIC_REGISTRY_FREEZE_STATUS = "candidate_pending_owner_freeze"
+SEMANTIC_REGISTRY_CANDIDATE_FREEZE_STATUS = "candidate_pending_owner_freeze"
+SEMANTIC_REGISTRY_OWNER_FROZEN_STATUS = "owner_frozen"
+# Compatibility name for callers that describe the approved default registry.
+SEMANTIC_REGISTRY_FREEZE_STATUS = SEMANTIC_REGISTRY_OWNER_FROZEN_STATUS
 REGISTRY_SEMANTIC_ALGORITHM_REVISION = "et_coord.transform_algorithm.v1"
+
+SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_ID = (
+    "et_coord.semantic_registry_owner_attestation.v1"
+)
+SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_VERSION = 1
+SEMANTIC_REGISTRY_OWNER_ATTESTATION_VERIFICATION_SCHEMA_ID = (
+    "et_coord.semantic_registry_owner_attestation_verification.v1"
+)
+SEMANTIC_REGISTRY_OWNER_ATTESTATION_VERIFICATION_SCHEMA_VERSION = 1
+SEMANTIC_REGISTRY_OWNER_ROLE = "ET science/project owner"
+SEMANTIC_REGISTRY_OWNER_DECISION_DATE = "2026-07-22"
+SEMANTIC_REGISTRY_APPROVED_CONTENT_SHA256 = (
+    "649fc99bbdc960d036d3da5865b045048d272de36bd20008d21660af01ce2fa4"
+)
+SEMANTIC_REGISTRY_PREVIOUS_CANDIDATE_SHA256 = (
+    "19b3312a6528fcec2b481aea11ecdb5df9b2aa8408db7372897a3fb990545782"
+)
+SEMANTIC_REGISTRY_ATTESTATION_VERIFICATION_METHOD = (
+    "runtime_semantic_content_sha256_equality"
+)
 
 # These modules implement the loaded registry and all focal/field/pixel/sky
 # transforms.  Hashing their source makes a code change visible even when the
@@ -126,38 +151,243 @@ def _required_csv_manifest(
     return entries
 
 
+def _semantic_content(
+    data_dir: str | Path,
+    config: ETCoordConfig | None = None,
+) -> tuple[dict[str, Any], Path]:
+    effective_config = config or ETCoordConfig()
+    resolved_data_dir = _resolve_data_dir(data_dir, effective_config)
+    payload = {
+        "schema_id": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID,
+        "schema_version": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION,
+        "required_csv_files": _required_csv_manifest(
+            resolved_data_dir,
+            effective_config,
+        ),
+        "config": _canonical_value(asdict(effective_config)),
+        "algorithm": _algorithm_manifest(),
+    }
+    return payload, resolved_data_dir
+
+
+def _semantic_content_sha256(payload: Mapping[str, Any]) -> str:
+    return hashlib.sha256(_canonical_json_bytes(payload)).hexdigest()
+
+
+def _candidate_identity_sha256(payload: Mapping[str, Any]) -> str:
+    candidate_payload = {
+        **payload,
+        "freeze_status": SEMANTIC_REGISTRY_CANDIDATE_FREEZE_STATUS,
+    }
+    return hashlib.sha256(_canonical_json_bytes(candidate_payload)).hexdigest()
+
+
+def _owner_attestation_payload() -> dict[str, Any]:
+    return {
+        "schema_id": SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_ID,
+        "schema_version": SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_VERSION,
+        "decision": "approve_owner_freeze",
+        "decision_date": SEMANTIC_REGISTRY_OWNER_DECISION_DATE,
+        "owner_role": SEMANTIC_REGISTRY_OWNER_ROLE,
+        "semantic_content_sha256": SEMANTIC_REGISTRY_APPROVED_CONTENT_SHA256,
+        "previous_candidate_identity_sha256": (
+            SEMANTIC_REGISTRY_PREVIOUS_CANDIDATE_SHA256
+        ),
+        "verification_method": SEMANTIC_REGISTRY_ATTESTATION_VERIFICATION_METHOD,
+        "cryptographic_signature": False,
+        "trust_boundary": (
+            "declarative decision record bundled with a trusted package "
+            "distribution; it does not authenticate a person or signing key"
+        ),
+    }
+
+
+def semantic_registry_content_manifest(
+    data_dir: str | Path,
+    config: ETCoordConfig | None = None,
+) -> dict[str, Any]:
+    """Return stable coordinate-semantic content and its governance-free digest.
+
+    ``semantic_content_sha256`` excludes freeze status, owner metadata,
+    attestation fields, the local absolute path, and this identity module.  A
+    governance-only release therefore cannot change the approved content
+    digest.  Changes to required CSV bytes, configuration, or coordinate
+    algorithms do change it.
+    """
+
+    payload, resolved_data_dir = _semantic_content(data_dir, config)
+    return {
+        **payload,
+        "semantic_content_sha256": _semantic_content_sha256(payload),
+        "registry_data_dir": str(resolved_data_dir),
+    }
+
+
+def semantic_registry_owner_attestation() -> dict[str, Any]:
+    """Return a copy of the bundled, explicitly non-cryptographic attestation."""
+
+    payload = _owner_attestation_payload()
+    return {
+        **payload,
+        "attestation_record_sha256": hashlib.sha256(
+            _canonical_json_bytes(payload)
+        ).hexdigest(),
+    }
+
+
+def _verify_owner_attestation_for_content(
+    content_payload: Mapping[str, Any],
+    attestation: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    actual_content_sha256 = _semantic_content_sha256(content_payload)
+    actual_candidate_sha256 = _candidate_identity_sha256(content_payload)
+    bundled = semantic_registry_owner_attestation()
+    supplied = dict(attestation) if attestation is not None else bundled
+
+    supplied_record_sha256 = supplied.get("attestation_record_sha256")
+    supplied_payload = {
+        key: value
+        for key, value in supplied.items()
+        if key != "attestation_record_sha256"
+    }
+    try:
+        calculated_record_sha256 = hashlib.sha256(
+            _canonical_json_bytes(supplied_payload)
+        ).hexdigest()
+    except (TypeError, ValueError):
+        calculated_record_sha256 = None
+
+    content_matches = (
+        supplied.get("semantic_content_sha256") == actual_content_sha256
+    )
+    candidate_matches = (
+        supplied.get("previous_candidate_identity_sha256")
+        == actual_candidate_sha256
+    )
+    record_sha256_matches = (
+        calculated_record_sha256 is not None
+        and supplied_record_sha256 == calculated_record_sha256
+    )
+    try:
+        bundled_matches = _canonical_json_bytes(supplied) == _canonical_json_bytes(
+            bundled
+        )
+    except (TypeError, ValueError):
+        bundled_matches = False
+    declared_non_cryptographic = supplied.get("cryptographic_signature") is False
+
+    errors: list[str] = []
+    if not bundled_matches:
+        errors.append("attestation_not_bundled")
+    if not record_sha256_matches:
+        errors.append("attestation_record_sha256_mismatch")
+    if not content_matches:
+        errors.append("semantic_content_sha256_mismatch")
+    if not candidate_matches:
+        errors.append("previous_candidate_identity_sha256_mismatch")
+    if not declared_non_cryptographic:
+        errors.append("cryptographic_signature_claim_not_allowed")
+
+    return {
+        "schema_id": SEMANTIC_REGISTRY_OWNER_ATTESTATION_VERIFICATION_SCHEMA_ID,
+        "schema_version": (
+            SEMANTIC_REGISTRY_OWNER_ATTESTATION_VERIFICATION_SCHEMA_VERSION
+        ),
+        "verified": not errors,
+        "verification_method": SEMANTIC_REGISTRY_ATTESTATION_VERIFICATION_METHOD,
+        "actual_semantic_content_sha256": actual_content_sha256,
+        "attested_semantic_content_sha256": supplied.get(
+            "semantic_content_sha256"
+        ),
+        "semantic_content_sha256_matches": content_matches,
+        "actual_previous_candidate_identity_sha256": actual_candidate_sha256,
+        "attested_previous_candidate_identity_sha256": supplied.get(
+            "previous_candidate_identity_sha256"
+        ),
+        "previous_candidate_identity_sha256_matches": candidate_matches,
+        "calculated_attestation_record_sha256": calculated_record_sha256,
+        "attestation_record_sha256_matches": record_sha256_matches,
+        "bundled_attestation_matches": bundled_matches,
+        "cryptographic_signature_verified": False,
+        "errors": errors,
+    }
+
+
+def verify_semantic_registry_owner_attestation(
+    data_dir: str | Path,
+    config: ETCoordConfig | None = None,
+    *,
+    attestation: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Verify the bundled owner decision against runtime semantic content.
+
+    Passing ``attestation`` is useful when validating a serialized manifest.
+    The supplied record must exactly match the record bundled with this package;
+    a caller cannot create a new owner approval merely by constructing a record
+    with a matching content hash.
+
+    This check provides deterministic binding and tamper detection within the
+    trusted-package boundary.  ``cryptographic_signature_verified`` is always
+    false because no person/key authentication is claimed.
+    """
+
+    content_payload, _ = _semantic_content(data_dir, config)
+    return _verify_owner_attestation_for_content(content_payload, attestation)
+
+
 def semantic_registry_manifest(
     data_dir: str | Path,
     config: ETCoordConfig | None = None,
 ) -> dict[str, Any]:
-    """Build the candidate semantic identity for an ET coordinate registry.
+    """Build a frozen or candidate ET coordinate semantic identity.
 
-    The result is JSON serializable.  Its ``sha256`` is deliberately independent
-    of README files and the local absolute path, while binding the required CSV
-    bytes, every ``ETCoordConfig`` field, and the coordinate algorithm source
-    identity.  The returned manifest always remains
-    ``candidate_pending_owner_freeze``.
+    The approved default transit registry becomes ``owner_frozen`` only when
+    runtime verification succeeds.  Any changed CSV, configuration, or
+    coordinate algorithm remains ``candidate_pending_owner_freeze``.  Candidate
+    ``sha256`` values retain the original v1 construction, while frozen
+    manifests embed both the stable content digest and the historical candidate
+    identity for traceability.
     """
 
-    effective_config = config or ETCoordConfig()
-    resolved_data_dir = _resolve_data_dir(data_dir, effective_config)
-    required_csv_files = _required_csv_manifest(resolved_data_dir, effective_config)
-    config_manifest = _canonical_value(asdict(effective_config))
-    algorithm = _algorithm_manifest()
+    content_payload, resolved_data_dir = _semantic_content(data_dir, config)
+    content_sha256 = _semantic_content_sha256(content_payload)
+    verification = _verify_owner_attestation_for_content(content_payload, None)
 
-    semantic_payload = {
-        "schema_id": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID,
-        "schema_version": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION,
-        "freeze_status": SEMANTIC_REGISTRY_FREEZE_STATUS,
-        "required_csv_files": required_csv_files,
-        "config": config_manifest,
-        "algorithm": algorithm,
+    if verification["verified"]:
+        previous_candidate_identity = {
+            "schema_id": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID,
+            "schema_version": SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION,
+            "freeze_status": SEMANTIC_REGISTRY_CANDIDATE_FREEZE_STATUS,
+            "sha256": _candidate_identity_sha256(content_payload),
+        }
+        frozen_payload = {
+            **content_payload,
+            "freeze_status": SEMANTIC_REGISTRY_OWNER_FROZEN_STATUS,
+            "semantic_content_sha256": content_sha256,
+            "owner_attestation": semantic_registry_owner_attestation(),
+            "previous_candidate_identity": previous_candidate_identity,
+            "owner_approval_required": False,
+        }
+        return {
+            **frozen_payload,
+            "registry_data_dir": str(resolved_data_dir),
+            "sha256": hashlib.sha256(
+                _canonical_json_bytes(frozen_payload)
+            ).hexdigest(),
+        }
+
+    candidate_payload = {
+        **content_payload,
+        "freeze_status": SEMANTIC_REGISTRY_CANDIDATE_FREEZE_STATUS,
     }
     return {
-        **semantic_payload,
+        **candidate_payload,
+        "semantic_content_sha256": content_sha256,
         "owner_approval_required": True,
         "registry_data_dir": str(resolved_data_dir),
-        "sha256": hashlib.sha256(_canonical_json_bytes(semantic_payload)).hexdigest(),
+        "sha256": hashlib.sha256(
+            _canonical_json_bytes(candidate_payload)
+        ).hexdigest(),
     }
 
 
@@ -172,9 +402,21 @@ def semantic_registry_identity(
 
 __all__ = [
     "REGISTRY_SEMANTIC_ALGORITHM_REVISION",
+    "SEMANTIC_REGISTRY_APPROVED_CONTENT_SHA256",
+    "SEMANTIC_REGISTRY_ATTESTATION_VERIFICATION_METHOD",
+    "SEMANTIC_REGISTRY_CANDIDATE_FREEZE_STATUS",
     "SEMANTIC_REGISTRY_FREEZE_STATUS",
     "SEMANTIC_REGISTRY_IDENTITY_SCHEMA_ID",
     "SEMANTIC_REGISTRY_IDENTITY_SCHEMA_VERSION",
+    "SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_ID",
+    "SEMANTIC_REGISTRY_OWNER_ATTESTATION_SCHEMA_VERSION",
+    "SEMANTIC_REGISTRY_OWNER_DECISION_DATE",
+    "SEMANTIC_REGISTRY_OWNER_FROZEN_STATUS",
+    "SEMANTIC_REGISTRY_OWNER_ROLE",
+    "SEMANTIC_REGISTRY_PREVIOUS_CANDIDATE_SHA256",
+    "semantic_registry_content_manifest",
     "semantic_registry_identity",
     "semantic_registry_manifest",
+    "semantic_registry_owner_attestation",
+    "verify_semantic_registry_owner_attestation",
 ]

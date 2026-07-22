@@ -77,6 +77,70 @@ All public transform calls return a `TransformResult` dataclass with the full
 available coordinate chain, including `u`, `v`, pixel, focal, field, and sky
 values when they are known.
 
+## Frozen Semantic Registry Identity
+
+The default transit registry has an owner-approved semantic-content identity.
+The stable digest covers the registry identity schema, required CSV bytes,
+every `ETCoordConfig` field, and the coordinate-transform algorithm sources:
+
+```text
+semantic_content_sha256 = 649fc99bbdc960d036d3da5865b045048d272de36bd20008d21660af01ce2fa4
+```
+
+It deliberately excludes governance fields, documentation, the local absolute
+path, and the identity/attestation implementation itself. This separation means
+that recording the approval does not change the content being approved and
+avoids a self-referential hash.
+
+At runtime, verify the bundled decision against the data, configuration, and
+installed coordinate implementation before accepting `owner_frozen`:
+
+```python
+from et_coord import (
+    semantic_registry_manifest,
+    verify_semantic_registry_owner_attestation,
+)
+
+verification = verify_semantic_registry_owner_attestation("data")
+if not verification["verified"]:
+    raise RuntimeError(verification["errors"])
+
+manifest = semantic_registry_manifest("data")
+assert manifest["freeze_status"] == "owner_frozen"
+assert manifest["semantic_content_sha256"] == verification[
+    "actual_semantic_content_sha256"
+]
+```
+
+The bundled attestation records:
+
+- decision: `approve_owner_freeze`
+- owner role: `ET science/project owner`
+- decision date: `2026-07-22`
+- verification method: `runtime_semantic_content_sha256_equality`
+- cryptographic signature: `false`
+
+This is intentionally a declarative decision record, not a cryptographic
+signature and not authentication of a person or signing key. Runtime
+verification assumes the installed package distribution is trusted. It checks
+that the recomputed semantic-content digest and historical candidate digest
+match the bundled record, that the record digest is intact, and that a supplied
+record exactly matches the bundled approval. Merely changing `freeze_status`,
+or creating a new self-consistent record, cannot produce a verified approval.
+
+The identity schema remains additive `et_coord.semantic_registry_identity.v1`.
+The former candidate remains traceable in every frozen manifest as:
+
+```text
+candidate sha256 = 19b3312a6528fcec2b481aea11ecdb5df9b2aa8408db7372897a3fb990545782
+```
+
+If any required CSV byte, semantic configuration field, or covered algorithm
+source changes, `semantic_registry_manifest(...)` fails closed to
+`candidate_pending_owner_freeze`, sets `owner_approval_required=true`, and does
+not attach owner authority. A changed semantic identity needs a new explicit
+owner decision; the current attestation must not be reused.
+
 ## Guide-Only Mode
 
 The default registry represents the ET transit focal plane with four main
